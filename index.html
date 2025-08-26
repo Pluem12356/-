@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แดชบอร์ดบ้านอัจฉริยะ</title>
+    <style>
+        body {
+            font-family: 'Sarabun', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+
+        /* ส่วนของหน้าจอเปิด (Splash Screen) */
+        #splash-screen {
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1000;
+            transition: opacity 0.5s ease;
+        }
+        
+        #splash-screen h2 {
+            font-size: 3em;
+            margin: 0;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        
+        #splash-screen p {
+            font-size: 1.2em;
+            opacity: 0.8;
+            margin-bottom: 30px;
+        }
+
+        .loading-spinner {
+            width: 50px;
+            height: 50px;
+            border: 5px solid rgba(255,255,255,0.3);
+            border-top: 5px solid white;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Dashboard */
+        .dashboard {
+            display: none;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.2);
+            padding: 40px;
+            width: 100%;
+            max-width: 1000px;
+            text-align: center;
+        }
+        
+        h1 {
+            color: #2c3e50;
+            margin-bottom: 30px;
+            font-size: 2.5em;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 25px;
+        }
+        
+        .device-card {
+            background: linear-gradient(145deg, #f8f9fa, #e9ecef);
+            border-radius: 15px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            text-align: center;
+            min-height: 160px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            cursor: pointer;
+            border: 2px solid transparent;
+        }
+        
+        .device-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border-color: #3498db;
+        }
+        
+        .device-card.active {
+            background: linear-gradient(145deg, #e8f5e8, #d4edda);
+            border-color: #28a745;
+        }
+        
+        .icon {
+            font-size: 48px;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+        }
+        
+        .device-name {
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 15px;
+            text-align: center;
+        }
+
+        /* สถานะการทำงาน */
+        .status-indicator {
+            font-size: 0.9em;
+            padding: 4px 8px;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            font-weight: 500;
+        }
+        
+        .status-on {
+            background-color: #d4edda;
+            color: #155724;
+        }
+        
+        .status-off {
+            background-color: #f8d7da;
+            color: #721c24;
+        }
+
+        /* Toggle Switch */
+        .switch-container {
+            display: inline-block;
+            position: relative;
+            width: 60px;
+            height: 34px;
+        }
+        
+        .switch-container input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        }
+        
+        input:checked + .slider {
+            background-color: #28a745;
+        }
+        
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+
+        /* ส่วนขยาย */
+        .expandable-content {
+            display: none;
+            width: 100%;
+            margin-top: 15px;
+            border-top: 1px solid #bdc3c7;
+            padding-top: 15px;
+            text-align: left;
+        }
+        
+        .device-card.expanded .expandable-content {
+            display: block;
+            animation: slideDown 0.3s ease;
+        }
+
+        @keyframes slideDown {
+            from { opacity: 0; transform: translateY(-10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .detail-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+        
+        .detail-label {
+            font-weight: 600;
+            color: #34495e;
+        }
+        
+        .detail-value {
+            color: #2c3e50;
+            font-weight: 500;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+
+        /* ปุ่มควบคุมม่าน */
+        .curtain-controls {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-top: 10px;
+        }
+        
+        .curtain-btn {
+            padding: 6px 12px;
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: all 0.2s ease;
+        }
+        
+        .curtain-btn:hover {
+            background-color: #2980b9;
+            transform: scale(1.05);
+        }
+
+        /* การแจ้งเตือน */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background-color: #28a745;
+            color: white;
+            padding: 15px 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transform: translateX(400px);
+            transition: transform 0.3s ease;
+            z-index: 1001;
+        }
+        
+        .notification.show {
+            transform: translateX(0);
+        }
+
+        /* เวลาและสถานะ */
+        .header-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 30px;
+            padding: 15px 20px;
+            background: rgba(52, 152, 219, 0.1);
+            border-radius: 10px;
+        }
+        
+        .time-display {
+            font-size: 1.2em;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        
+        .weather-info {
+            font-size: 1em;
+            color: #34495e;
+        }
+
+        @media (max-width: 768px) {
+            .dashboard {
+                padding: 20px;
+            }
+            .controls {
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+                gap: 20px;
+            }
+            h1 {
+                font-size: 2em;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="splash-screen">
+    <h2>🏠 บ้านอัจฉริยะ</h2>
+    <p>กำลังเชื่อมต่อระบบ...</p>
+    <div class="loading-spinner"></div>
+</div>
+
+<div class="notification" id="notification"></div>
+
+<div class="dashboard">
+    <div class="header-info">
+        <div class="time-display" id="current-time"></div>
+        <div class="weather-info">🌤️ กรุงเทพฯ 32°C</div>
+    </div>
+    
+    <h1>🏠 ระบบควบคุมบ้านอัจฉริยะ</h1>
+    
+    <div class="controls">
+        <div class="device-card" data-device="light-living-room">
+            <span class="icon">💡</span>
+            <span class="device-name">ไฟห้องนั่งเล่น</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="light-living-room">
+                <span class="slider"></span>
+            </label>
+            <div class="expandable-content">
+                <div class="detail-item">
+                    <span class="detail-label">💡 ความสว่าง:</span>
+                    <span class="detail-value">50%</span>
+                </div>
+                <input type="range" min="0" max="100" value="50" class="brightness-slider">
+                <div class="detail-item">
+                    <span class="detail-label">🌈 สี:</span>
+                    <span class="detail-value">ขาวอบอุ่น</span>
+                </div>
+            </div>
+        </div>
+        
+        <div class="device-card" data-device="ac-master-bedroom">
+            <span class="icon">❄️</span>
+            <span class="device-name">แอร์ห้องนอนใหญ่</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="ac-master-bedroom">
+                <span class="slider"></span>
+            </label>
+            <div class="expandable-content">
+                <div class="detail-item">
+                    <span class="detail-label">🌡️ อุณหภูมิ:</span>
+                    <span class="detail-value">25°C</span>
+                </div>
+                <input type="range" min="16" max="30" value="25" class="temp-slider">
+                <div class="detail-item">
+                    <span class="detail-label">💨 ความแรงลม:</span>
+                    <span class="detail-value">ปานกลาง</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="device-card" data-device="fan-kitchen">
+            <span class="icon">🌬️</span>
+            <span class="device-name">พัดลมในครัว</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="fan-kitchen">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="device-card" data-device="tv-living-room">
+            <span class="icon">📺</span>
+            <span class="device-name">ทีวีห้องนั่งเล่น</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="tv-living-room">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="device-card" data-device="curtains-all">
+            <span class="icon">🪟</span>
+            <span class="device-name">ม่านทั้งหมด</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="curtains-all">
+                <span class="slider"></span>
+            </label>
+            <div class="expandable-content">
+                <div class="detail-item">
+                    <span class="detail-label">📏 ระดับการเปิด:</span>
+                    <span class="detail-value">100%</span>
+                </div>
+                <div class="curtain-controls">
+                    <button class="curtain-btn" onclick="controlCurtain('open')">เปิด</button>
+                    <button class="curtain-btn" onclick="controlCurtain('close')">ปิด</button>
+                    <button class="curtain-btn" onclick="controlCurtain('stop')">หยุด</button>
+                </div>
+            </div>
+        </div>
+        
+        <div class="device-card" data-device="speaker-system">
+            <span class="icon">🎶</span>
+            <span class="device-name">ระบบลำโพง</span>
+            <div class="status-indicator status-off">ปิด</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="speaker-system">
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="device-card" data-device="door-lock">
+            <span class="icon">🔒</span>
+            <span class="device-name">ล็อกประตูหน้า</span>
+            <div class="status-indicator status-on">ล็อก</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="door-lock" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+        
+        <div class="device-card" data-device="alarm-system">
+            <span class="icon">🚨</span>
+            <span class="device-name">ระบบรักษาความปลอดภัย</span>
+            <div class="status-indicator status-on">เปิดใช้งาน</div>
+            <label class="switch-container">
+                <input type="checkbox" data-device="alarm-system" checked>
+                <span class="slider"></span>
+            </label>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        const splashScreen = document.getElementById('splash-screen');
+        const dashboard = document.querySelector('.dashboard');
+        const notification = document.getElementById('notification');
+
+        // แสดงเวลาปัจจุบัน
+        function updateTime() {
+            const now = new Date();
+            const timeString = now.toLocaleString('th-TH', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            document.getElementById('current-time').textContent = timeString;
+        }
+        
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        // ฟังก์ชันแสดงการแจ้งเตือน
+        function showNotification(message, type = 'success') {
+            notification.textContent = message;
+            notification.className = `notification show ${type}`;
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, 3000);
+        }
+
+        // ตั้งเวลา 2.5 วินาที ให้หน้าจอเปิดหายไป
+        setTimeout(() => {
+            splashScreen.style.opacity = '0';
+            setTimeout(() => {
+                splashScreen.style.display = 'none';
+                dashboard.style.display = 'block';
+                showNotification('🏠 เชื่อมต่อระบบบ้านอัจฉริยะสำเร็จ!');
+            }, 500);
+        }, 2500);
+
+        // ส่วนควบคุมอุปกรณ์ต่างๆ
+        const switches = document.querySelectorAll('.switch-container input[type="checkbox"]');
+        const deviceCards = document.querySelectorAll('.device-card');
+
+        // การขยายการ์ดเมื่อคลิก
+        deviceCards.forEach(card => {
+            card.addEventListener('click', function(e) {
+                // ไม่ให้ขยายเมื่อคลิกที่ switch หรือปุ่ม
+                if (e.target.closest('.switch-container') || e.target.closest('.curtain-btn')) {
+                    return;
+                }
+                this.classList.toggle('expanded');
+            });
+        });
+
+        // ควบคุมสวิตช์
+        switches.forEach(sw => {
+            // ตั้งค่าสถานะเริ่มต้น
+            updateDeviceStatus(sw);
+            
+            sw.addEventListener('change', function() {
+                const card = this.closest('.device-card');
+                const deviceName = card.querySelector('.device-name').textContent;
+                
+                updateDeviceStatus(this);
+                
+                if (this.checked) {
+                    console.log(`✅ เปิด ${deviceName}`);
+                    showNotification(`✅ เปิด ${deviceName} แล้ว`);
+                } else {
+                    console.log(`❌ ปิด ${deviceName}`);
+                    showNotification(`❌ ปิด ${deviceName} แล้ว`);
+                }
+            });
+            
+            // ป้องกันการขยายการ์ดเมื่อคลิกสวิตช์
+            sw.closest('.switch-container').addEventListener('click', function(e) {
+                e.stopPropagation();
+            });
+        });
+
+        // ฟังก์ชันอัปเดตสถานะอุปกรณ์
+        function updateDeviceStatus(switchElement) {
+            const card = switchElement.closest('.device-card');
+            const statusIndicator = card.querySelector('.status-indicator');
+            const deviceType = switchElement.getAttribute('data-device');
+            
+            if (switchElement.checked) {
+                card.classList.add('active');
+                if (deviceType === 'door-lock') {
+                    statusIndicator.textContent = 'ล็อก';
+                    statusIndicator.className = 'status-indicator status-on';
+                } else if (deviceType === 'alarm-system') {
+                    statusIndicator.textContent = 'เปิดใช้งาน';
+                    statusIndicator.className = 'status-indicator status-on';
+                } else {
+                    statusIndicator.textContent = 'เปิด';
+                    statusIndicator.className = 'status-indicator status-on';
+                }
+            } else {
+                card.classList.remove('active');
+                if (deviceType === 'door-lock') {
+                    statusIndicator.textContent = 'ปลดล็อก';
+                    statusIndicator.className = 'status-indicator status-off';
+                } else if (deviceType === 'alarm-system') {
+                    statusIndicator.textContent = 'ปิดใช้งาน';
+                    statusIndicator.className = 'status-indicator status-off';
+                } else {
+                    statusIndicator.textContent = 'ปิด';
+                    statusIndicator.className = 'status-indicator status-off';
+                }
+            }
+        }
+
+        // ควบคุมความสว่าง
+        const brightnessSlider = document.querySelector('.brightness-slider');
+        if (brightnessSlider) {
+            brightnessSlider.addEventListener('input', function() {
+                const value = this.value;
+                const detailValue = this.closest('.expandable-content').querySelector('.detail-value');
+                detailValue.textContent = `${value}%`;
+                console.log(`💡 ตั้งค่าความสว่างของไฟห้องนั่งเล่นเป็น ${value}%`);
+            });
+        }
+
+        // ควบคุมอุณหภูมิ
+        const tempSlider = document.querySelector('.temp-slider');
+        if (tempSlider) {
+            tempSlider.addEventListener('input', function() {
+                const value = this.value;
+                const detailValue = this.closest('.expandable-content').querySelector('.detail-value');
+                detailValue.textContent = `${value}°C`;
+                console.log(`❄️ ตั้งค่าอุณหภูมิของแอร์ห้องนอนใหญ่เป็น ${value}°C`);
+            });
+        }
+    });
+
+    // ฟังก์ชันควบคุมม่าน
+    function controlCurtain(action) {
+        let actionText = '';
+        let emoji = '';
+        
+        if (action === 'open') {
+            actionText = 'เปิด';
+            emoji = '🪟';
+        } else if (action === 'close') {
+            actionText = 'ปิด';
+            emoji = '🏠';
+        } else if (action === 'stop') {
+            actionText = 'หยุด';
+            emoji = '✋';
+        }
+        
+        console.log(`${emoji} ${actionText}ม่านทั้งหมด`);
+        
+        // แสดงการแจ้งเตือนแทนการใช้ alert
+        const notification = document.getElementById('notification');
+        notification.textContent = `${emoji} ${actionText}ม่านทั้งหมดแล้ว`;
+        notification.className = 'notification show';
+        setTimeout(() => {
+            notification.classList.remove('show');
+        }, 3000);
+    }
+</script>
+
+</body>
+</html>
